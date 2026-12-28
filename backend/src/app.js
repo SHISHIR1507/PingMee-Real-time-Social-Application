@@ -10,10 +10,21 @@ import chatRoutes from "./routes/chat.route.js"
 
 const FIFTEEN_MINUTES = 15 * 60 * 1000
 
+// TRUST_PROXY: how many proxies sit in front of the app ("1" on Render,
+// "2" when Vercel forwards /api to Render). Unset means none, so forwarded
+// addresses can't be spoofed to dodge the rate limit.
+const trustProxySetting = (value) => {
+  if (!value) return false
+  if (/^\d+$/.test(value)) return Number(value)
+  if (value === "true") return true
+  return value // a list of trusted addresses or subnets
+}
+
 export function createApp({
   authRateLimit = Number(process.env.AUTH_RATE_LIMIT) || 20,
 } = {}) {
   const app = express()
+  app.set("trust proxy", trustProxySetting(process.env.TRUST_PROXY))
 
   app.use(helmet())
   app.use(
@@ -35,6 +46,8 @@ export function createApp({
 
   app.use(express.json())
   app.use(cookieParser())
+
+  app.get("/api/health", (req, res) => res.json({ status: "ok" }))
 
   app.use("/api/auth", authRoutes)
   app.use("/api/users", userRoutes)
