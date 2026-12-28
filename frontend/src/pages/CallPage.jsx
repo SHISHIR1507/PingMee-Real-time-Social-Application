@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useNavigate, useParams, Link } from "react-router";
 import useAuthUser from "../hooks/useAuthUser";
 import { useQuery } from "@tanstack/react-query";
 import { authorizeCall, getStreamToken } from "../lib/api";
@@ -17,13 +17,16 @@ import {
 
 import "@stream-io/video-react-sdk/dist/css/styles.css";
 import toast from "react-hot-toast";
+import Ghost from "../components/fx/Ghost";
 import PageLoader from "../components/PageLoader";
 
 const STREAM_API_KEY = import.meta.env.VITE_STREAM_API_KEY;
 
 const Message = ({ children }) => (
-  <div className="h-screen flex items-center justify-center p-4 text-center">
-    <p>{children}</p>
+  <div data-theme="midnight" className="flex min-h-screen flex-col items-center justify-center gap-4 bg-base-100 p-4 text-center text-base-content">
+    <Ghost size={110} mood="sad" />
+    <p className="max-w-md font-display text-2xl font-black">{children}</p>
+    <Link to="/" className="btn btn-primary">Back home</Link>
   </div>
 );
 
@@ -95,13 +98,23 @@ const CallPage = () => {
   if (isLoading || authorizing || !client || !call) return <PageLoader />;
 
   return (
-    <div className="h-screen flex flex-col items-center justify-center">
-      <div className="relative">
-        <StreamVideo client={client}>
-          <StreamCall call={call}>
-            <CallContent />
-          </StreamCall>
-        </StreamVideo>
+    <div data-theme="midnight" className="call-stage relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-base-100 p-4 text-base-content">
+      <div className="aurora" aria-hidden="true" />
+      <div className="relative z-10 mb-4 flex items-center gap-2 rounded-full bg-error/15 px-4 py-1.5 text-sm font-bold text-error">
+        <span className="relative flex size-2">
+          <span className="absolute inset-0 animate-pulse-ring rounded-full bg-error" />
+          <span className="relative size-2 rounded-full bg-error" />
+        </span>
+        Live
+      </div>
+      <div className="relative z-10 w-full max-w-5xl rounded-[2rem] bg-[conic-gradient(from_var(--angle),oklch(var(--p)),oklch(var(--s)),oklch(var(--a)),oklch(var(--p)))] p-[2px] shadow-2xl animate-[ring_8s_linear_infinite]">
+        <div className="overflow-hidden rounded-[calc(2rem-2px)] bg-base-200 p-3">
+          <StreamVideo client={client}>
+            <StreamCall call={call}>
+              <CallContent />
+            </StreamCall>
+          </StreamVideo>
+        </div>
       </div>
     </div>
   );

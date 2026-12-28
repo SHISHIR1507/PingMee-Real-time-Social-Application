@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import useAuthUser from "../hooks/useAuthUser";
 import { useQuery } from "@tanstack/react-query";
 import { getStreamToken, openChatChannel } from "../lib/api";
@@ -18,6 +18,7 @@ import toast from "react-hot-toast";
 
 import ChatLoader from "../components/ChatLoader";
 import CallButton from "../components/CallButton";
+import Ghost from "../components/fx/Ghost";
 import { useThemeStore } from "../store/useThemeStore";
 import { DARK_THEMES } from "../constants";
 
@@ -113,27 +114,31 @@ const ChatPage = () => {
   if (!chatClient || !channel) return <ChatLoader />;
 
   return (
-    <div className="h-[93vh]">
-      <Chat client={chatClient} theme={chatTheme}>
-        <Channel channel={channel}>
-          <div className="w-full relative">
-            <CallButton handleVideoCall={handleVideoCall} />
-            <Window>
-              <ChannelHeader />
-              <MessageList />
-              <MessageInput focus />
-            </Window>
-          </div>
-          <Thread />
-        </Channel>
-      </Chat>
+    <div className="mx-auto h-[calc(100vh-7.5rem)] max-w-6xl px-3 pb-24 pt-4 sm:px-6 lg:h-[calc(100vh-6rem)] lg:pb-6">
+      <div className="ring-soft glass relative h-full overflow-hidden rounded-[2rem]" data-lenis-prevent>
+        <Chat client={chatClient} theme={chatTheme}>
+          <Channel channel={channel}>
+            <div className="relative h-full w-full">
+              <CallButton handleVideoCall={handleVideoCall} />
+              <Window>
+                <ChannelHeader />
+                <MessageList />
+                <MessageInput focus />
+              </Window>
+            </div>
+            <Thread />
+          </Channel>
+        </Chat>
+      </div>
     </div>
   );
 };
 
 const ChatError = ({ message }) => (
-  <div className="h-[93vh] flex items-center justify-center p-4 text-center">
-    <p>{message}</p>
+  <div className="flex h-[calc(100vh-8rem)] flex-col items-center justify-center gap-4 p-4 text-center">
+    <Ghost size={110} mood="sad" />
+    <p className="font-display text-2xl font-black">{message}</p>
+    <Link to="/" className="btn btn-primary">Back home</Link>
   </div>
 );
 

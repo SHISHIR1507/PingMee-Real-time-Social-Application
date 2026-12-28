@@ -4,9 +4,16 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { completeOnboarding } from "../lib/api";
 import { getErrorMessage } from "../lib/errors";
-import { LoaderIcon, MapPinIcon, GhostIcon, ShuffleIcon, CameraIcon } from "lucide-react";
+import { motion } from "motion/react";
+import { LoaderIcon, MapPinIcon, ShuffleIcon, CameraIcon, UserIcon, SparklesIcon } from "lucide-react";
 import { LANGUAGES } from "../constants";
 import Avatar from "../components/Avatar";
+import Field from "../components/Field";
+import LangBridge from "../components/LangBridge";
+import Ghost from "../components/fx/Ghost";
+import Fireflies from "../components/fx/Fireflies";
+import { inputClass } from "../lib/ui";
+import { EASE } from "../lib/motion";
 
 const OnboardingPage = () => {
   const { authUser } = useAuthUser();
@@ -47,148 +54,118 @@ const OnboardingPage = () => {
     toast.success("Random profile picture generated!");
   };
 
+  const filled = ["fullName", "bio", "nativeLanguage", "learningLanguage", "location", "profilePic"].filter((k) => formState[k]).length;
+  const progress = Math.round((filled / 6) * 100);
+  const set = (key) => (e) => setFormState({ ...formState, [key]: e.target.value });
+  const selectClass = "select w-full rounded-2xl border-base-content/10 bg-base-200 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/20";
+
   return (
-    <div className="min-h-screen bg-base-100 flex items-center justify-center p-4">
-      <div className="card bg-base-200 w-full max-w-3xl shadow-xl">
-        <div className="card-body p-6 sm:p-8">
-          <h1 className="text-2xl sm:text-3xl font-bold text-center mb-6">Complete Your Profile</h1>
+    <div className="grain relative min-h-screen overflow-hidden bg-base-100 px-4 py-10 sm:px-6">
+      <div className="aurora" aria-hidden="true" />
+      <Fireflies className="opacity-50" />
+      <div className="relative z-10 mx-auto grid max-w-6xl gap-10 lg:grid-cols-[1.25fr_1fr]">
+        <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE }}>
+          <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-primary"><SparklesIcon className="size-4" aria-hidden="true" />Almost there</p>
+          <h1 className="font-display text-5xl font-black leading-[0.95] sm:text-7xl">Complete Your Profile</h1>
+          <p className="mt-4 max-w-lg text-lg opacity-70">Tell people who you are and what you&apos;re learning. Pingy uses this to find your perfect partners.</p>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* PROFILE PIC CONTAINER */}
-            <div className="flex flex-col items-center justify-center space-y-4">
-              {/* IMAGE PREVIEW */}
-              <div className="size-32 rounded-full bg-base-300 overflow-hidden">
+          <div className="mt-8 flex items-center gap-4" aria-label={`Profile ${progress}% complete`}>
+            <div className="h-2 flex-1 overflow-hidden rounded-full bg-base-300">
+              <motion.div className="h-full rounded-full bg-gradient-to-r from-secondary to-primary" animate={{ width: `${progress}%` }} transition={{ type: "spring", stiffness: 120, damping: 20 }} />
+            </div>
+            <span className="w-12 text-right font-display text-xl font-black">{progress}%</span>
+          </div>
+
+          <form onSubmit={handleSubmit} className="ring-soft mt-8 space-y-6 rounded-[2rem] bg-base-200/70 p-6 backdrop-blur-xl sm:p-8">
+            <div className="flex flex-col items-center gap-5 sm:flex-row">
+              <motion.div key={formState.profilePic} initial={{ rotate: -12, scale: 0.8 }} animate={{ rotate: 0, scale: 1 }} transition={{ type: "spring", stiffness: 260, damping: 14 }}
+                className="size-28 shrink-0 overflow-hidden rounded-[2rem] bg-base-300 ring-4 ring-primary/30">
                 {formState.profilePic ? (
-                  <Avatar
-                    src={formState.profilePic}
-                    alt="Profile Preview"
-                    className="w-full h-full object-cover"
-                  />
+                  <Avatar src={formState.profilePic} alt="Profile Preview" className="h-full w-full object-cover" />
                 ) : (
-                  <div className="flex items-center justify-center h-full">
-                    <CameraIcon className="size-12 text-base-content opacity-40" />
-                  </div>
+                  <div className="flex h-full items-center justify-center"><CameraIcon className="size-10 opacity-40" /></div>
                 )}
-              </div>
-
-              {/* Generate Random Avatar BTN */}
-              <div className="flex items-center gap-2">
-                <button type="button" onClick={handleRandomAvatar} className="btn btn-accent">
-                  <ShuffleIcon className="size-4 mr-2" />
+              </motion.div>
+              <div className="text-center sm:text-left">
+                <p className="mb-3 text-sm opacity-70">Pick a face for your profile. Shuffle until one feels like you.</p>
+                <motion.button whileTap={{ scale: 0.94, rotate: -3 }} type="button" onClick={handleRandomAvatar} className="btn btn-secondary gap-2">
+                  <ShuffleIcon className="size-4" />
                   Generate Random Avatar
-                </button>
+                </motion.button>
               </div>
             </div>
 
-            {/* FULL NAME */}
-            <div className="form-control">
-              <label className="label">
-                <span className="label-text">Full Name</span>
-              </label>
-              <input
-                type="text"
-                name="fullName"
-                value={formState.fullName}
-                onChange={(e) => setFormState({ ...formState, fullName: e.target.value })}
-                className="input input-bordered w-full"
-                placeholder="Your full name"
-              />
-            </div>
+            <Field label="Full Name" icon={UserIcon}>
+              <input type="text" name="fullName" value={formState.fullName} onChange={set("fullName")} className={inputClass} placeholder="Your full name" />
+            </Field>
 
-            {/* BIO */}
-            <div className="form-control">
-              <label className="label">
-                <span className="label-text">Bio</span>
-              </label>
-              <textarea
-                name="bio"
-                value={formState.bio}
-                onChange={(e) => setFormState({ ...formState, bio: e.target.value })}
-                className="textarea textarea-bordered h-24"
-                placeholder="Tell others about yourself and your language learning goals"
-              />
-            </div>
+            <label className="form-control w-full gap-1.5">
+              <span className="text-sm font-semibold opacity-80">Bio</span>
+              <textarea name="bio" value={formState.bio} onChange={set("bio")}
+                className="textarea h-28 rounded-2xl border-base-content/10 bg-base-200 text-base focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/20"
+                placeholder="Tell others about yourself and your language learning goals" />
+            </label>
 
-            {/* LANGUAGES */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* NATIVE LANGUAGE */}
-              <div className="form-control">
-                <label className="label">
-                  <span className="label-text">Native Language</span>
-                </label>
-                <select
-                  name="nativeLanguage"
-                  value={formState.nativeLanguage}
-                  onChange={(e) => setFormState({ ...formState, nativeLanguage: e.target.value })}
-                  className="select select-bordered w-full"
-                >
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <label className="form-control w-full gap-1.5">
+                <span className="text-sm font-semibold opacity-80">Native Language</span>
+                <select name="nativeLanguage" value={formState.nativeLanguage} onChange={set("nativeLanguage")} className={selectClass}>
                   <option value="">Select your native language</option>
-                  {LANGUAGES.map((lang) => (
-                    <option key={`native-${lang}`} value={lang.toLowerCase()}>
-                      {lang}
-                    </option>
-                  ))}
+                  {LANGUAGES.map((lang) => <option key={`native-${lang}`} value={lang.toLowerCase()}>{lang}</option>)}
                 </select>
-              </div>
-
-              {/* LEARNING LANGUAGE */}
-              <div className="form-control">
-                <label className="label">
-                  <span className="label-text">Learning Language</span>
-                </label>
-                <select
-                  name="learningLanguage"
-                  value={formState.learningLanguage}
-                  onChange={(e) => setFormState({ ...formState, learningLanguage: e.target.value })}
-                  className="select select-bordered w-full"
-                >
-                  <option value="">Select language you're learning</option>
-                  {LANGUAGES.map((lang) => (
-                    <option key={`learning-${lang}`} value={lang.toLowerCase()}>
-                      {lang}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {/* LOCATION */}
-            <div className="form-control">
-              <label className="label">
-                <span className="label-text">Location</span>
               </label>
-              <div className="relative">
-                <MapPinIcon className="absolute top-1/2 transform -translate-y-1/2 left-3 size-5 text-base-content opacity-70" />
-                <input
-                  type="text"
-                  name="location"
-                  value={formState.location}
-                  onChange={(e) => setFormState({ ...formState, location: e.target.value })}
-                  className="input input-bordered w-full pl-10"
-                  placeholder="City, Country"
-                />
-              </div>
+              <label className="form-control w-full gap-1.5">
+                <span className="text-sm font-semibold opacity-80">Learning Language</span>
+                <select name="learningLanguage" value={formState.learningLanguage} onChange={set("learningLanguage")} className={selectClass}>
+                  <option value="">Select language you&apos;re learning</option>
+                  {LANGUAGES.map((lang) => <option key={`learning-${lang}`} value={lang.toLowerCase()}>{lang}</option>)}
+                </select>
+              </label>
             </div>
 
-            {/* SUBMIT BUTTON */}
+            <Field label="Location" icon={MapPinIcon}>
+              <input type="text" name="location" value={formState.location} onChange={set("location")} className={inputClass} placeholder="City, Country" />
+            </Field>
 
-            <button className="btn btn-primary w-full" disabled={isPending} type="submit">
+            <motion.button whileTap={{ scale: 0.97 }} className="btn btn-primary btn-lg w-full" disabled={isPending} type="submit">
               {!isPending ? (
-                <>
-                  <GhostIcon className="size-5 mr-2" />
-                  Complete Onboarding
-                </>
+                <>Complete Onboarding</>
               ) : (
-                <>
-                  <LoaderIcon className="animate-spin size-5 mr-2" />
-                  Onboarding...
-                </>
+                <><LoaderIcon className="size-5 animate-spin" />Onboarding...</>
               )}
-            </button>
+            </motion.button>
           </form>
-        </div>
+        </motion.div>
+
+        {/* LIVE PREVIEW */}
+        <motion.aside className="lg:sticky lg:top-10 lg:self-start" initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.8, ease: EASE, delay: 0.2 }}>
+          <p className="mb-3 text-sm font-semibold opacity-60">How others will see you</p>
+          <div data-testid="profile-preview" className="ring-soft overflow-hidden rounded-[2rem] bg-base-200">
+            <div className="relative h-28 bg-gradient-to-br from-primary/40 via-secondary/30 to-transparent">
+              <span className="absolute -right-2 -top-4 font-display text-8xl font-black opacity-10">{(formState.nativeLanguage || "hi").slice(0, 2).toUpperCase()}</span>
+            </div>
+            <div className="space-y-4 p-6 pt-0">
+              <div className="-mt-12 flex items-end gap-3">
+                <Avatar src={formState.profilePic} alt="" className="size-24 rounded-3xl object-cover ring-4 ring-base-200" />
+              </div>
+              <div>
+                <h2 className="text-2xl font-bold">{formState.fullName || "Your name"}</h2>
+                {formState.location && <p className="flex items-center gap-1 text-sm opacity-60"><MapPinIcon className="size-3" aria-hidden="true" />{formState.location}</p>}
+              </div>
+              {(formState.nativeLanguage || formState.learningLanguage) && (
+                <LangBridge native={formState.nativeLanguage} learning={formState.learningLanguage} className="flex-wrap" />
+              )}
+              <p className="text-sm opacity-75">{formState.bio || "Your bio will appear here."}</p>
+              <span className="btn btn-primary btn-sm pointer-events-none w-full" aria-hidden="true">Send Friend Request</span>
+            </div>
+          </div>
+          <div className="mt-6 flex justify-center">
+            <Ghost size={progress === 100 ? 110 : 90} mood={progress === 100 ? "wow" : "happy"} />
+          </div>
+        </motion.aside>
       </div>
     </div>
   );
 };
+
 export default OnboardingPage;
