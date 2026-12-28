@@ -22,6 +22,13 @@ describe('NotificationsPage', () => {
     expect(vi.mocked(api.acceptFriendRequest).mock.calls[0][0]).toBe('req1')
   })
 
+  it('capitalises language names', async () => {
+    vi.mocked(api.getFriendRequests).mockResolvedValue({ incomingReqs: [incoming], acceptedReqs: [] })
+    renderWithProviders(<NotificationsPage />)
+    expect(await screen.findByText('Native: Spanish')).toBeInTheDocument()
+    expect(screen.getByText('Learning: English')).toBeInTheDocument()
+  })
+
   it('shows an empty state when there is nothing (regression guard)', async () => {
     vi.mocked(api.getFriendRequests).mockResolvedValue({ incomingReqs: [], acceptedReqs: [] })
     renderWithProviders(<NotificationsPage />)

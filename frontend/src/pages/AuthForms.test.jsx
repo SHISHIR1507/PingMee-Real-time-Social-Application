@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import toast from 'react-hot-toast'
 import LoginPage from './LoginPage.jsx'
@@ -51,6 +51,13 @@ describe('OnboardingPage', () => {
 
   beforeEach(() => {
     vi.mocked(api.getAuthUser).mockResolvedValue({ user })
+  })
+
+  it('shows the placeholder when the profile picture fails to load', async () => {
+    renderOnboarding()
+    const preview = await screen.findByAltText('Profile Preview')
+    fireEvent.error(preview)
+    expect(preview.getAttribute('src')).toBe('/avatar-placeholder.svg')
   })
 
   const submit = async () => {

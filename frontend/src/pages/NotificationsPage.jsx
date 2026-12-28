@@ -1,3 +1,4 @@
+import { capitalize } from "../lib/format";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Avatar from "../components/Avatar";
 import { acceptFriendRequest, deleteFriendRequest, getFriendRequests } from "../lib/api";
@@ -63,10 +64,10 @@ const NotificationsPage = () => {
                               <h3 className="font-semibold">{request.sender.fullName}</h3>
                               <div className="flex flex-wrap gap-1.5 mt-1">
                                 <span className="badge badge-secondary badge-sm">
-                                  Native: {request.sender.nativeLanguage}
+                                  Native: {capitalize(request.sender.nativeLanguage)}
                                 </span>
                                 <span className="badge badge-outline badge-sm">
-                                  Learning: {request.sender.learningLanguage}
+                                  Learning: {capitalize(request.sender.learningLanguage)}
                                 </span>
                               </div>
                             </div>

@@ -12,11 +12,8 @@ import FriendCard from "../components/FriendCard";
 import Avatar from "../components/Avatar";
 import LanguageFlag from "../components/LanguageFlag";
 import NoFriendsFound from "../components/NoFriendsFound";
+import { capitalize } from "../lib/format";
 
-const capitalize = (str) => {
-  if (!str || typeof str !== 'string') return str || '';
-  return str.charAt(0).toUpperCase() + str.slice(1);
-};
 const HomePage = () => {
   const queryClient = useQueryClient();
 

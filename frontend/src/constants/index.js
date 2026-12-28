@@ -195,3 +195,8 @@ export const LANGUAGE_TO_FLAG = {
   turkish: "tr",
   dutch: "nl",
 };
+// DaisyUI themes with a dark background; used to pick matching third-party themes.
+export const DARK_THEMES = new Set([
+  "dark", "synthwave", "halloween", "forest", "aqua", "black", "luxury", "dracula",
+  "business", "night", "coffee", "dim", "sunset",
+]);
