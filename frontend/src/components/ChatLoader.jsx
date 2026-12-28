@@ -1,10 +1,10 @@
-import { LoaderIcon } from "lucide-react";
+import Ghost from "./fx/Ghost";
 
 function ChatLoader() {
   return (
-    <div className="h-screen flex flex-col items-center justify-center p-4">
-      <LoaderIcon className="animate-spin size-10 text-primary" />
-      <p className="mt-4 text-center text-lg font-mono">Connecting to chat...</p>
+    <div className="flex h-[calc(100vh-7rem)] flex-col items-center justify-center gap-4 p-4" role="status">
+      <Ghost size={100} mood="wow" />
+      <p className="font-brand text-lg">Connecting to chat...</p>
     </div>
   );
 }

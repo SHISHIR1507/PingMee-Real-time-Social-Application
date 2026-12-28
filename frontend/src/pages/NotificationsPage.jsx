@@ -1,17 +1,39 @@
-import { capitalize } from "../lib/format";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AnimatePresence, motion } from "motion/react";
+import { Link } from "react-router";
+import { CheckIcon, ClockIcon, MessageCircleIcon, UserCheckIcon, XIcon } from "lucide-react";
 import Avatar from "../components/Avatar";
-import { acceptFriendRequest, deleteFriendRequest, getFriendRequests } from "../lib/api";
-import { BellIcon, ClockIcon, MessageSquareIcon, UserCheckIcon } from "lucide-react";
+import LangBridge from "../components/LangBridge";
 import NoNotificationsFound from "../components/NoNotificationsFound";
+import Reveal from "../components/fx/Reveal";
+import { burst } from "../components/fx/burst";
+import { acceptFriendRequest, deleteFriendRequest, getFriendRequests } from "../lib/api";
+import { EASE } from "../lib/motion";
+
+const item = {
+  initial: { opacity: 0, x: -24 },
+  animate: { opacity: 1, x: 0, transition: { duration: 0.6, ease: EASE } },
+  exit: { opacity: 0, x: 60, scale: 0.95, transition: { duration: 0.35 } },
+};
+
+const Section = ({ icon: Icon, title, count, tone, children }) => (
+  <section className="space-y-5">
+    <h2 className="flex items-center gap-3 font-display text-2xl font-black">
+      <span className={`grid size-10 place-items-center rounded-2xl ${tone}`}><Icon className="size-5" aria-hidden="true" /></span>
+      {title}
+      {count > 0 && <span className="badge badge-accent badge-lg font-bold">{count}</span>}
+    </h2>
+    <ol className="relative space-y-4 border-l-2 border-dashed border-base-content/10 pl-6 sm:pl-8">{children}</ol>
+  </section>
+);
+
+const Dot = ({ className }) => (
+  <span className={`absolute -left-[calc(1.5rem+7px)] top-8 size-3 rounded-full ring-4 ring-base-100 sm:-left-[calc(2rem+7px)] ${className}`} aria-hidden="true" />
+);
 
 const NotificationsPage = () => {
   const queryClient = useQueryClient();
-
-  const { data: friendRequests, isLoading } = useQuery({
-    queryKey: ["friendRequests"],
-    queryFn: getFriendRequests,
-  });
+  const { data: friendRequests, isLoading } = useQuery({ queryKey: ["friendRequests"], queryFn: getFriendRequests });
 
   const { mutate: acceptRequestMutation, isPending } = useMutation({
     mutationFn: acceptFriendRequest,
@@ -20,7 +42,6 @@ const NotificationsPage = () => {
       queryClient.invalidateQueries({ queryKey: ["friends"] });
     },
   });
-
   const { mutate: declineRequestMutation, isPending: isDeclining } = useMutation({
     mutationFn: deleteFriendRequest,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["friendRequests"] }),
@@ -30,121 +51,74 @@ const NotificationsPage = () => {
   const acceptedRequests = friendRequests?.acceptedReqs || [];
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8">
-      <div className="container mx-auto max-w-4xl space-y-8">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mb-6">Notifications</h1>
+    <div className="mx-auto max-w-4xl space-y-14 px-4 pt-10 sm:px-6 lg:pt-16">
+      <Reveal>
+        <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-accent"><span className="size-2 rounded-full bg-accent" />Inbox</p>
+        <h1 className="font-display text-5xl font-black leading-none sm:text-7xl">Notifications</h1>
+      </Reveal>
 
-        {isLoading ? (
-          <div className="flex justify-center py-12">
-            <span className="loading loading-spinner loading-lg"></span>
-          </div>
-        ) : (
-          <>
-            {incomingRequests.length > 0 && (
-              <section className="space-y-4">
-                <h2 className="text-xl font-semibold flex items-center gap-2">
-                  <UserCheckIcon className="h-5 w-5 text-primary" />
-                  Friend Requests
-                  <span className="badge badge-primary ml-2">{incomingRequests.length}</span>
-                </h2>
-
-                <div className="space-y-3">
-                  {incomingRequests.map((request) => (
-                    <div
-                      key={request._id}
-                      className="card bg-base-200 shadow-sm hover:shadow-md transition-shadow"
-                    >
-                      <div className="card-body p-4">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-3">
-                            <div className="avatar w-14 h-14 rounded-full bg-base-300">
-                              <Avatar src={request.sender.profilePic} alt={request.sender.fullName} />
-                            </div>
-                            <div>
-                              <h3 className="font-semibold">{request.sender.fullName}</h3>
-                              <div className="flex flex-wrap gap-1.5 mt-1">
-                                <span className="badge badge-secondary badge-sm">
-                                  Native: {capitalize(request.sender.nativeLanguage)}
-                                </span>
-                                <span className="badge badge-outline badge-sm">
-                                  Learning: {capitalize(request.sender.learningLanguage)}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-
-                          <div className="flex gap-2">
-                            <button
-                              className="btn btn-primary btn-sm"
-                              onClick={() => acceptRequestMutation(request._id)}
-                              disabled={isPending || isDeclining}
-                            >
-                              Accept
-                            </button>
-                            <button
-                              className="btn btn-ghost btn-sm"
-                              onClick={() => declineRequestMutation(request._id)}
-                              disabled={isPending || isDeclining}
-                            >
-                              Decline
-                            </button>
-                          </div>
-                        </div>
+      {isLoading ? (
+        <div className="flex justify-center py-12"><span className="loading loading-dots loading-lg text-primary"></span></div>
+      ) : (
+        <>
+          {incomingRequests.length > 0 && (
+            <Section icon={UserCheckIcon} title="Friend Requests" count={incomingRequests.length} tone="bg-primary text-primary-content">
+              <AnimatePresence initial={true}>
+                {incomingRequests.map((request) => (
+                  <motion.li key={request._id} layout {...item} className="relative">
+                    <Dot className="bg-primary" />
+                    <div className="ring-soft spotlight flex flex-col gap-4 rounded-3xl bg-base-200 p-5 sm:flex-row sm:items-center">
+                      <Avatar src={request.sender.profilePic} alt={request.sender.fullName} className="size-16 rounded-2xl object-cover" />
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <h3 className="text-lg font-bold">{request.sender.fullName}</h3>
+                        <LangBridge native={request.sender.nativeLanguage} learning={request.sender.learningLanguage} className="flex-wrap" />
+                      </div>
+                      <div className="flex gap-2">
+                        <motion.button
+                          whileTap={{ scale: 0.92 }}
+                          className="btn btn-primary gap-1"
+                          onClick={(e) => { burst(e.currentTarget, { count: 26 }); acceptRequestMutation(request._id); }}
+                          disabled={isPending || isDeclining}
+                        >
+                          <CheckIcon className="size-4" aria-hidden="true" />Accept
+                        </motion.button>
+                        <button className="btn btn-ghost gap-1" onClick={() => declineRequestMutation(request._id)} disabled={isPending || isDeclining}>
+                          <XIcon className="size-4" aria-hidden="true" />Decline
+                        </button>
                       </div>
                     </div>
-                  ))}
-                </div>
-              </section>
-            )}
+                  </motion.li>
+                ))}
+              </AnimatePresence>
+            </Section>
+          )}
 
-            {/* ACCEPTED REQS NOTIFICATONS */}
-            {acceptedRequests.length > 0 && (
-              <section className="space-y-4">
-                <h2 className="text-xl font-semibold flex items-center gap-2">
-                  <BellIcon className="h-5 w-5 text-success" />
-                  New Connections
-                </h2>
-
-                <div className="space-y-3">
-                  {acceptedRequests.map((notification) => (
-                    <div key={notification._id} className="card bg-base-200 shadow-sm">
-                      <div className="card-body p-4">
-                        <div className="flex items-start gap-3">
-                          <div className="avatar mt-1 size-10 rounded-full">
-                            <Avatar
-                              src={notification.recipient.profilePic}
-                              alt={notification.recipient.fullName}
-                            />
-                          </div>
-                          <div className="flex-1">
-                            <h3 className="font-semibold">{notification.recipient.fullName}</h3>
-                            <p className="text-sm my-1">
-                              {notification.recipient.fullName} accepted your friend request
-                            </p>
-                            <p className="text-xs flex items-center opacity-70">
-                              <ClockIcon className="h-3 w-3 mr-1" />
-                              Recently
-                            </p>
-                          </div>
-                          <div className="badge badge-success">
-                            <MessageSquareIcon className="h-3 w-3 mr-1" />
-                            New Friend
-                          </div>
-                        </div>
-                      </div>
+          {acceptedRequests.length > 0 && (
+            <Section icon={MessageCircleIcon} title="New Connections" tone="bg-secondary text-secondary-content">
+              {acceptedRequests.map((notification) => (
+                <motion.li key={notification._id} {...item} className="relative">
+                  <Dot className="bg-secondary" />
+                  <div className="ring-soft flex items-center gap-4 rounded-3xl bg-base-200 p-5">
+                    <Avatar src={notification.recipient.profilePic} alt={notification.recipient.fullName} className="size-12 rounded-2xl object-cover" />
+                    <div className="min-w-0 flex-1">
+                      <h3 className="font-bold">{notification.recipient.fullName}</h3>
+                      <p className="text-sm opacity-80">{notification.recipient.fullName} accepted your friend request</p>
+                      <p className="mt-1 flex items-center gap-1 text-xs opacity-60"><ClockIcon className="size-3" aria-hidden="true" />Recently</p>
                     </div>
-                  ))}
-                </div>
-              </section>
-            )}
+                    <Link to={`/chat/${notification.recipient._id}`} className="btn btn-sm btn-secondary gap-1">
+                      <MessageCircleIcon className="size-3.5" aria-hidden="true" />Say hi
+                    </Link>
+                  </div>
+                </motion.li>
+              ))}
+            </Section>
+          )}
 
-            {incomingRequests.length === 0 && acceptedRequests.length === 0 && (
-              <NoNotificationsFound />
-            )}
-          </>
-        )}
-      </div>
+          {incomingRequests.length === 0 && acceptedRequests.length === 0 && <NoNotificationsFound />}
+        </>
+      )}
     </div>
   );
 };
+
 export default NotificationsPage;

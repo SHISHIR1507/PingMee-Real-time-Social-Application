@@ -4,8 +4,8 @@ import userEvent from '@testing-library/user-event'
 import toast from 'react-hot-toast'
 import HomePage from './HomePage.jsx'
 import * as api from '../lib/api'
-import { renderWithProviders } from '../test/render.jsx'
-import { friend } from '../test/fixtures.js'
+import { renderWithProviders, makeQueryClient } from '../test/render.jsx'
+import { friend, me } from '../test/fixtures.js'
 
 vi.mock('../lib/api')
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }))
@@ -19,6 +19,36 @@ beforeEach(() => {
   vi.mocked(api.getUserFriends).mockResolvedValue([friend])
   vi.mocked(api.getRecommendedUsers).mockResolvedValue([ana, bo])
   vi.mocked(api.getOutgoingFriendReqs).mockResolvedValue([])
+  vi.mocked(api.getFriendRequests).mockResolvedValue({ incomingReqs: [], acceptedReqs: [] })
+})
+
+const renderAsMe = () => {
+  vi.mocked(api.getAuthUser).mockResolvedValue({ user: me })
+  const queryClient = makeQueryClient()
+  queryClient.setQueryData(['authUser'], { user: me })
+  return renderWithProviders(<HomePage />, { queryClient })
+}
+
+describe('HomePage hero', () => {
+  it('greets the user by first name', async () => {
+    renderAsMe()
+    expect(await screen.findByRole('heading', { level: 1, name: /good (morning|afternoon|evening),\s+me/i })).toBeInTheDocument()
+  })
+
+  it('shows friend and waiting-request counts', async () => {
+    vi.mocked(api.getFriendRequests).mockResolvedValue({ incomingReqs: [{ _id: 'a' }, { _id: 'b' }, { _id: 'c' }], acceptedReqs: [] })
+    renderAsMe()
+    const friends = await screen.findByTestId('stat-friends')
+    await waitFor(() => expect(friends).toHaveTextContent('1'))
+    await waitFor(() => expect(screen.getByTestId('stat-requests')).toHaveTextContent('3'))
+  })
+
+  it('marks people whose languages mirror yours as a perfect match', async () => {
+    renderAsMe()
+    await screen.findByRole('heading', { name: 'Ana' })
+    expect(within(card('Ana')).getByText('Perfect match')).toBeInTheDocument()
+    expect(within(card('Bo')).queryByText('Perfect match')).not.toBeInTheDocument()
+  })
 })
 
 describe('HomePage', () => {

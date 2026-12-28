@@ -1,12 +1,11 @@
-const NoFriendsFound = () => {
-  return (
-    <div className="card bg-base-200 p-6 text-center">
-      <h3 className="font-semibold text-lg mb-2">No friends yet</h3>
-      <p className="text-base-content opacity-70">
-        Connect with language partners below to start practicing together!
-      </p>
-    </div>
-  );
-};
+import Ghost from "./fx/Ghost";
+
+const NoFriendsFound = () => (
+  <div className="ring-soft flex flex-col items-center gap-3 rounded-[2rem] bg-base-200/70 p-10 text-center">
+    <Ghost size={90} mood="sad" />
+    <h3 className="text-xl font-bold">No friends yet</h3>
+    <p className="max-w-sm opacity-70">Connect with language partners below to start practicing together!</p>
+  </div>
+);
 
 export default NoFriendsFound;

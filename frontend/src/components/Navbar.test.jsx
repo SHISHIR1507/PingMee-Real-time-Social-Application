@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import Navbar from './Navbar.jsx'
-import Sidebar from './Sidebar.jsx'
 import * as api from '../lib/api'
 import { renderWithProviders } from '../test/render.jsx'
 import { me } from '../test/fixtures.js'
@@ -12,6 +11,7 @@ vi.mock('../lib/api')
 beforeEach(() => {
   vi.mocked(api.getAuthUser).mockResolvedValue({ user: me })
   vi.mocked(api.logout).mockResolvedValue({})
+  vi.mocked(api.getFriendRequests).mockResolvedValue({ incomingReqs: [], acceptedReqs: [] })
 })
 
 describe('Navbar', () => {
@@ -49,16 +49,31 @@ describe('Navbar', () => {
   })
 })
 
-describe('Sidebar', () => {
-  it('shows the user and the main links (regression guard)', async () => {
-    renderWithProviders(<Sidebar />)
+describe('Navbar, main navigation', () => {
+  it('shows the user and the main links', async () => {
+    renderWithProviders(<Navbar />)
     expect(await screen.findByText(me.fullName)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Friends' })).toHaveAttribute('href', '/friends')
+    const main = screen.getByRole('navigation', { name: 'Main' })
+    expect(within(main).getByRole('link', { name: 'Friends' })).toHaveAttribute('href', '/friends')
+    expect(within(main).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/')
   })
 
   it('does not claim the user is online', async () => {
-    renderWithProviders(<Sidebar />)
+    renderWithProviders(<Navbar />)
     await screen.findByText(me.fullName)
     expect(screen.queryByText('Online')).not.toBeInTheDocument()
+  })
+
+  it('marks the current page', async () => {
+    renderWithProviders(<Navbar />, { route: '/friends' })
+    const main = await screen.findByRole('navigation', { name: 'Main' })
+    expect(within(main).getByRole('link', { name: 'Friends' })).toHaveAttribute('aria-current', 'page')
+    expect(within(main).getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('shows how many friend requests are waiting', async () => {
+    vi.mocked(api.getFriendRequests).mockResolvedValue({ incomingReqs: [{ _id: 'r1' }, { _id: 'r2' }], acceptedReqs: [] })
+    renderWithProviders(<Navbar />)
+    expect(await screen.findByText('2 new')).toBeInTheDocument()
   })
 })

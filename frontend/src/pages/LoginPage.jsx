@@ -1,16 +1,17 @@
 import { useState } from "react";
-import { GhostIcon } from "lucide-react";
 import { Link } from "react-router";
+import { AnimatePresence, motion } from "motion/react";
+import { ArrowRightIcon, LockIcon, MailIcon } from "lucide-react";
 import useLogin from "../hooks/useLogin";
 import { getErrorMessage } from "../lib/errors";
+import { inputClass } from "../lib/ui";
+import { EASE } from "../lib/motion";
+import AuthShell from "../components/AuthShell";
+import Field from "../components/Field";
 
 const LoginPage = () => {
-  const [loginData, setLoginData] = useState({
-    email: "",
-    password: "",
-  });
-
-  
+  const [loginData, setLoginData] = useState({ email: "", password: "" });
+  const [shy, setShy] = useState(false);
   const { isPending, error, loginMutation } = useLogin();
 
   const handleLogin = (e) => {
@@ -19,110 +20,59 @@ const LoginPage = () => {
   };
 
   return (
-    <div
-      className="h-screen flex items-center justify-center p-4 sm:p-6 md:p-8"
-      data-theme="forest"
-    >
-      <div className="border border-primary/25 flex flex-col lg:flex-row w-full max-w-5xl mx-auto bg-base-100 rounded-xl shadow-lg overflow-hidden">
-        {/* LOGIN FORM SECTION */}
-        <div className="w-full lg:w-1/2 p-4 sm:p-8 flex flex-col">
-          {/* LOGO */}
-          <div className="mb-4 flex items-center justify-start gap-2">
-            <GhostIcon className="size-9 text-primary" />
-            <span className="text-3xl font-bold font-mono bg-clip-text text-transparent bg-gradient-to-r from-primary to-secondary  tracking-wider">
-              Ping Mee
-            </span>
-          </div>
+    <AuthShell shy={shy} title="Connect with people around the world" subtitle="Practice conversations, make friends, and improve your language skills together">
+      <motion.form
+        onSubmit={handleLogin}
+        className="mx-auto w-full max-w-md space-y-6"
+        initial="hidden" animate="show"
+        variants={{ hidden: {}, show: { transition: { staggerChildren: 0.08, delayChildren: 0.2 } } }}
+      >
+        <motion.div variants={item}>
+          <h1 className="font-display text-5xl font-black leading-none sm:text-6xl">Welcome Back</h1>
+          <p className="mt-3 opacity-70">Sign in to your account to continue your language journey</p>
+        </motion.div>
 
-          {/* ERROR MESSAGE DISPLAY */}
+        <AnimatePresence>
           {error && (
-            <div className="alert alert-error mb-4">
+            <motion.div role="alert" className="alert alert-error rounded-2xl" initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: [0, -8, 8, -4, 4, 0] }} exit={{ opacity: 0 }}>
               <span>{getErrorMessage(error)}</span>
-            </div>
+            </motion.div>
           )}
+        </AnimatePresence>
 
-          <div className="w-full">
-            <form onSubmit={handleLogin}>
-              <div className="space-y-4">
-                <div>
-                  <h2 className="text-xl font-semibold">Welcome Back</h2>
-                  <p className="text-sm opacity-70">
-                    Sign in to your account to continue your language journey
-                  </p>
-                </div>
+        <motion.div variants={item}>
+          <Field label="Email" icon={MailIcon}>
+            <input type="email" placeholder="hello@example.com" className={inputClass} value={loginData.email}
+              onChange={(e) => setLoginData({ ...loginData, email: e.target.value })} required />
+          </Field>
+        </motion.div>
+        <motion.div variants={item}>
+          <Field label="Password" icon={LockIcon}>
+            <input type="password" placeholder="••••••••" className={inputClass} value={loginData.password}
+              onFocus={() => setShy(true)} onBlur={() => setShy(false)}
+              onChange={(e) => setLoginData({ ...loginData, password: e.target.value })} required />
+          </Field>
+        </motion.div>
 
-                <div className="flex flex-col gap-3">
-                  <div className="form-control w-full space-y-2">
-                    <label className="label">
-                      <span className="label-text">Email</span>
-                    </label>
-                    <input
-                      type="email"
-                      placeholder="hello@example.com"
-                      className="input input-bordered w-full"
-                      value={loginData.email}
-                      onChange={(e) => setLoginData({ ...loginData, email: e.target.value })}
-                      required
-                    />
-                  </div>
+        <motion.div variants={item}>
+          <motion.button whileTap={{ scale: 0.97 }} type="submit" className="btn btn-primary btn-lg group w-full" disabled={isPending}>
+            {isPending ? (
+              <><span className="loading loading-spinner loading-xs"></span>Signing in...</>
+            ) : (
+              <>Sign In<ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-1" aria-hidden="true" /></>
+            )}
+          </motion.button>
+        </motion.div>
 
-                  <div className="form-control w-full space-y-2">
-                    <label className="label">
-                      <span className="label-text">Password</span>
-                    </label>
-                    <input
-                      type="password"
-                      placeholder="••••••••"
-                      className="input input-bordered w-full"
-                      value={loginData.password}
-                      onChange={(e) => setLoginData({ ...loginData, password: e.target.value })}
-                      required
-                    />
-                  </div>
-
-                  <button type="submit" className="btn btn-primary w-full" disabled={isPending}>
-                    {isPending ? (
-                      <>
-                        <span className="loading loading-spinner loading-xs"></span>
-                        Signing in...
-                      </>
-                    ) : (
-                      "Sign In"
-                    )}
-                  </button>
-
-                  <div className="text-center mt-4">
-                    <p className="text-sm">
-                      Don't have an account?{" "}
-                      <Link to="/signup" className="text-primary hover:underline">
-                        Create one
-                      </Link>
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </form>
-          </div>
-        </div>
-
-        {/* IMAGE SECTION */}
-        <div className="hidden lg:flex w-full lg:w-1/2 bg-primary/10 items-center justify-center">
-          <div className="max-w-md p-8">
-            {/* Illustration */}
-            <div className="relative aspect-square max-w-sm mx-auto">
-              <img src="/j.png" alt="Language connection illustration" className="w-full h-full" />
-            </div>
-
-            <div className="text-center space-y-3 mt-6">
-              <h2 className="text-xl font-semibold">Connect with people around the world</h2>
-              <p className="opacity-70">
-                Practice conversations, make friends, and improve your language skills together
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+        <motion.p variants={item} className="text-center text-sm opacity-80">
+          Don&apos;t have an account?{" "}
+          <Link to="/signup" className="font-semibold text-primary hover:underline">Create one</Link>
+        </motion.p>
+      </motion.form>
+    </AuthShell>
   );
 };
+
+const item = { hidden: { opacity: 0, y: 18 }, show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE } } };
+
 export default LoginPage;
