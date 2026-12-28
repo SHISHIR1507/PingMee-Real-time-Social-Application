@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { acceptFriendRequest, getFriendRequests } from "../lib/api";
+import Avatar from "../components/Avatar";
+import { acceptFriendRequest, deleteFriendRequest, getFriendRequests } from "../lib/api";
 import { BellIcon, ClockIcon, MessageSquareIcon, UserCheckIcon } from "lucide-react";
 import NoNotificationsFound from "../components/NoNotificationsFound";
 
@@ -19,9 +20,13 @@ const NotificationsPage = () => {
     },
   });
 
+  const { mutate: declineRequestMutation, isPending: isDeclining } = useMutation({
+    mutationFn: deleteFriendRequest,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["friendRequests"] }),
+  });
+
   const incomingRequests = friendRequests?.incomingReqs || [];
   const acceptedRequests = friendRequests?.acceptedReqs || [];
-  console.log("Accepted Requests Data:", acceptedRequests);
 
   return (
     <div className="p-4 sm:p-6 lg:p-8">
@@ -52,7 +57,7 @@ const NotificationsPage = () => {
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-3">
                             <div className="avatar w-14 h-14 rounded-full bg-base-300">
-                              <img src={request.sender.profilePic} alt={request.sender.fullName} />
+                              <Avatar src={request.sender.profilePic} alt={request.sender.fullName} />
                             </div>
                             <div>
                               <h3 className="font-semibold">{request.sender.fullName}</h3>
@@ -67,13 +72,22 @@ const NotificationsPage = () => {
                             </div>
                           </div>
 
-                          <button
-                            className="btn btn-primary btn-sm"
-                            onClick={() => acceptRequestMutation(request._id)}
-                            disabled={isPending}
-                          >
-                            Accept
-                          </button>
+                          <div className="flex gap-2">
+                            <button
+                              className="btn btn-primary btn-sm"
+                              onClick={() => acceptRequestMutation(request._id)}
+                              disabled={isPending || isDeclining}
+                            >
+                              Accept
+                            </button>
+                            <button
+                              className="btn btn-ghost btn-sm"
+                              onClick={() => declineRequestMutation(request._id)}
+                              disabled={isPending || isDeclining}
+                            >
+                              Decline
+                            </button>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -96,7 +110,7 @@ const NotificationsPage = () => {
                       <div className="card-body p-4">
                         <div className="flex items-start gap-3">
                           <div className="avatar mt-1 size-10 rounded-full">
-                            <img
+                            <Avatar
                               src={notification.recipient.profilePic}
                               alt={notification.recipient.fullName}
                             />

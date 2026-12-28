@@ -1,10 +1,12 @@
 import User from "../models/User.model.js";
-import jwt from "jsonwebtoken";
+import { startSession, endSession } from "../lib/session.js";
 import { upsertStreamUser } from "../lib/stream.js";
+import { isAllowedProfilePic } from "../lib/profilePic.js";
 
 
 const signup=async (req, res) => {
-    const {fullName, email, password}=req.body
+    const {fullName, password}=req.body
+    const email = typeof req.body.email === "string" ? req.body.email.trim().toLowerCase() : req.body.email
 
     try {
         if (!fullName || !email || !password) {
@@ -19,7 +21,7 @@ const signup=async (req, res) => {
         return res.status(400).json({ message: "Invalid email format" });
         }
 
-        const existingUser = await User.findOne({email});
+        const existingUser = await User.findByEmail(email);
             if (existingUser) {
                 return res.status(400).json({ message: "email already exists ..try another email id" });
                 
@@ -50,15 +52,7 @@ const signup=async (req, res) => {
                 console.error("Error upserting Stream user:", error);
             }
     
-            const token = jwt.sign({ userId: newUser._id }, process.env.JWT_SECRET, 
-                { expiresIn: process.env.JWT_EXPIRATION });
-
-            res.cookie("jwt", token, {
-                maxAge: 7 * 24 * 60 * 60 * 1000,
-                httpOnly: true, //prevents xss attacks
-                sameSite: "strict", //prevents csrf attacks
-                secure: process.env.NODE_ENV === "production", //ensures cookie is sent over HTTPS in production
-            }),
+            startSession(res, newUser._id);
             res.status(201).json({
                 success: true,
                 message: "User created successfully",
@@ -76,29 +70,21 @@ const login = async (req, res) => {
     const { email, password } = req.body;
     try {
         if (!email || !password) {
-            return res.status(401).json({ message: "All fields are required" });
+            return res.status(400).json({ message: "All fields are required" });
         }
-        const emaill=await User.findOne({ email });
-        if (!emaill) {
+        const user = await User.findByEmail(email);
+        if (!user) {
             return res.status(401).json({ message: "Invalid email or password" });
         }
-        const isPasswordMatch = await emaill.isPasswordCorrect(password);
+        const isPasswordMatch = await user.isPasswordCorrect(password);
         if (!isPasswordMatch) {
             return res.status(401).json({ message: "Invalid email or password" });
         }
-        const token = jwt.sign({ userId: emaill._id }, process.env.JWT_SECRET, 
-                { expiresIn: process.env.JWT_EXPIRATION });
-
-        res.cookie("jwt", token, {
-            maxAge: 7 * 24 * 60 * 60 * 1000,
-            httpOnly: true, //prevents xss attacks
-            sameSite: "strict", //prevents csrf attacks
-            secure: process.env.NODE_ENV === "production", //ensures cookie is sent over HTTPS in production
-        })
+        startSession(res, user._id);
         res.status(200).json({
             success: true,
             message: "User logged in successfully",
-            user: emaill
+            user
         })
 
     } catch (error) {
@@ -109,7 +95,7 @@ const login = async (req, res) => {
 };
 
 const logout = async (req, res) => {
-    res.clearCookie("jwt");
+    endSession(res);
     res.status(200).json({ message: "User logged out successfully" });
 };
 
@@ -128,14 +114,16 @@ const onboard = async (req, res) => {
                 ].filter(Boolean)
              });
         }
-        const updatedUser = await User.findByIdAndUpdate(
-            userId,
-            {
-                ...req.body,
-                isOnboarded: true,
-            },
-            { new: true }
-        );
+        const { profilePic } = req.body;
+        if (profilePic !== undefined && profilePic !== "" && !isAllowedProfilePic(profilePic)) {
+            return res.status(400).json({ message: "Invalid profile picture URL" });
+        }
+
+        // Only these fields may be changed by the client.
+        const updates = { fullName, bio, nativeLanguage, learningLanguage, location, isOnboarded: true };
+        if (profilePic) updates.profilePic = profilePic;
+
+        const updatedUser = await User.findByIdAndUpdate(userId, updates, { new: true });
         if (!updatedUser) {
             return res.status(404).json({ message: "User not found" });
         }

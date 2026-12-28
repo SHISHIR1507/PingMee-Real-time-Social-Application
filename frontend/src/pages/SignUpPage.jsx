@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { GhostIcon } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router";
 import { signup } from "../lib/api";
+import { getErrorMessage } from "../lib/errors";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 const SignUpPage = () => {
@@ -51,7 +52,7 @@ const SignUpPage = () => {
           {/* ERROR MESSAGE IF ANY */}
           {error && (
             <div className="alert alert-error mb-4">
-              <span>{error.response?.data?.message || "An error occurred"}</span>
+              <span>{getErrorMessage(error)}</span>
             </div>
           )}
 

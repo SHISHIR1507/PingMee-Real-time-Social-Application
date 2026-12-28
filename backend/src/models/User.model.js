@@ -9,6 +9,8 @@ const userSchema = new mongoose.Schema({
         type: String,
         required: true,
         unique: true,
+        trim: true,
+        lowercase: true,
     },
     password: {
         type: String,
@@ -42,7 +44,16 @@ const userSchema = new mongoose.Schema({
     friends:[{
         type: mongoose.Schema.Types.ObjectId,
         ref: 'User'}]
-},{timestamps: true});
+},{
+    timestamps: true,
+    toJSON: {
+        // Never send the password hash to a client.
+        transform: (doc, ret) => {
+            delete ret.password;
+            return ret;
+        },
+    },
+});
 
 userSchema.pre('save', async function(next) {
     if (!this.isModified('password')) {
@@ -61,6 +72,11 @@ userSchema.methods.isPasswordCorrect= async function(enteredPassword) {
     return await bcrypt.compare(enteredPassword, this.password);
 }
 
+
+// Case-insensitive lookup, so accounts saved before emails were lower-cased still match.
+userSchema.statics.findByEmail = function(email) {
+    return this.findOne({ email: String(email).trim() }).collation({ locale: "en", strength: 2 });
+}
 
 const User = mongoose.model("User", userSchema);
 

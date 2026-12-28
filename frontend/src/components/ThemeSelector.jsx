@@ -8,8 +8,8 @@ const ThemeSelector = () => {
   return (
     <div className="dropdown dropdown-end">
       {/* DROPDOWN TRIGGER */}
-      <button tabIndex={0} className="btn btn-ghost btn-circle">
-        <PaletteIcon className="size-5" />
+      <button tabIndex={0} className="btn btn-ghost btn-circle" aria-label="Choose theme">
+        <PaletteIcon className="size-5" aria-hidden="true" />
       </button>
 
       <div

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import useAuthUser from "../hooks/useAuthUser";
 import { useQuery } from "@tanstack/react-query";
-import { getStreamToken } from "../lib/api";
+import { getStreamToken, openChatChannel } from "../lib/api";
 
 import {
   Channel,
@@ -26,24 +26,30 @@ const ChatPage = () => {
 
   const [chatClient, setChatClient] = useState(null);
   const [channel, setChannel] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
 
   const { authUser } = useAuthUser();
 
-  const { data: tokenData } = useQuery({
-    queryKey: ["streamToken"],
+  const { data: tokenData, isError: tokenFailed } = useQuery({
+    queryKey: ["streamToken", authUser?._id],
     queryFn: getStreamToken,
     enabled: !!authUser, // this will run only when authUser is available
   });
 
+  const token = tokenData?.token;
+
   useEffect(() => {
+    if (!token || !authUser) return;
+
+    let cancelled = false;
+    // A client per page visit, so connecting never collides with an older connection.
+    const client = new StreamChat(STREAM_API_KEY);
+
     const initChat = async () => {
-      if (!tokenData?.token || !authUser) return;
-
       try {
-        console.log("Initializing stream chat client...");
-
-        const client = StreamChat.getInstance(STREAM_API_KEY);
+        // The server only opens a channel between friends.
+        const { channelId } = await openChatChannel(targetUserId);
+        if (cancelled) return;
 
         await client.connectUser(
           {
@@ -51,32 +57,38 @@ const ChatPage = () => {
             name: authUser.fullName,
             image: authUser.profilePic,
           },
-          tokenData.token
+          token
         );
+        if (cancelled) return;
 
-        //
-        const channelId = [authUser._id, targetUserId].sort().join("-");
-
-        
-
-        const currChannel = client.channel("messaging", channelId, {
-          members: [authUser._id, targetUserId],
-        });
-
+        const currChannel = client.channel("messaging", channelId);
         await currChannel.watch();
+        if (cancelled) return;
 
         setChatClient(client);
         setChannel(currChannel);
       } catch (error) {
+        if (cancelled) return;
+        if (error?.response?.status === 403) {
+          setErrorMessage("You can only chat with friends.");
+          return;
+        }
         console.error("Error initializing chat:", error);
         toast.error("Could not connect to chat. Please try again.");
-      } finally {
-        setLoading(false);
+        setErrorMessage("Could not connect to chat. Please try again.");
       }
     };
 
+    setErrorMessage("");
     initChat();
-  }, [tokenData, authUser, targetUserId]);
+
+    return () => {
+      cancelled = true;
+      client.disconnectUser().catch(() => {});
+      setChatClient(null);
+      setChannel(null);
+    };
+  }, [token, authUser, targetUserId]);
 
   const handleVideoCall = () => {
     if (channel) {
@@ -90,7 +102,11 @@ const ChatPage = () => {
     }
   };
 
-  if (loading || !chatClient || !channel) return <ChatLoader />;
+  if (tokenFailed && !errorMessage) {
+    return <ChatError message="Could not connect to chat. Please try again." />;
+  }
+  if (errorMessage) return <ChatError message={errorMessage} />;
+  if (!chatClient || !channel) return <ChatLoader />;
 
   return (
     <div className="h-[93vh]">
@@ -110,4 +126,11 @@ const ChatPage = () => {
     </div>
   );
 };
+
+const ChatError = ({ message }) => (
+  <div className="h-[93vh] flex items-center justify-center p-4 text-center">
+    <p>{message}</p>
+  </div>
+);
+
 export default ChatPage;
