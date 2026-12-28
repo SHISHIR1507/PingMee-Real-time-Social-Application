@@ -1,14 +1,26 @@
-import { useQuery } from "@tanstack/react-query";
-import { getUserFriends } from "../lib/api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import toast from "react-hot-toast";
+import { getUserFriends, removeFriend } from "../lib/api";
+import { getErrorMessage } from "../lib/errors";
 import { Link } from "react-router";
-import { UsersIcon, MessageSquareIcon } from "lucide-react";
+import { UsersIcon } from "lucide-react";
 import FriendCard from "../components/FriendCard";
 import NoFriendsFound from "../components/NoFriendsFound";
 
 const FriendsPage = () => {
+  const queryClient = useQueryClient();
   const { data: friends = [], isLoading: loadingFriends } = useQuery({
     queryKey: ["friends"],
     queryFn: getUserFriends,
+  });
+
+  const removeMutation = useMutation({
+    mutationFn: removeFriend,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["friends"] });
+      queryClient.invalidateQueries({ queryKey: ["users"] });
+    },
+    onError: (error) => toast.error(getErrorMessage(error)),
   });
 
   return (
@@ -22,7 +34,7 @@ const FriendsPage = () => {
             </p>
           </div>
           <Link to="/notifications" className="btn btn-outline btn-sm">
-            <UsersIcon className="mr-2 size-4" />
+            <UsersIcon className="mr-2 size-4" aria-hidden="true" />
             Friend Requests
           </Link>
         </div>
@@ -36,18 +48,12 @@ const FriendsPage = () => {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {friends.map((friend) => (
-              <div key={friend._id} className="relative">
-                <FriendCard friend={friend} />
-                <div className="mt-2">
-                  <Link 
-                    to={`/chat/${friend._id}`}
-                    className="btn btn-primary btn-sm w-full"
-                  >
-                    <MessageSquareIcon className="size-4 mr-2" />
-                    Chat
-                  </Link>
-                </div>
-              </div>
+              <FriendCard
+                key={friend._id}
+                friend={friend}
+                onRemove={removeMutation.mutate}
+                isRemoving={removeMutation.isPending && removeMutation.variables === friend._id}
+              />
             ))}
           </div>
         )}

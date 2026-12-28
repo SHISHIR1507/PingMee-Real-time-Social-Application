@@ -5,10 +5,9 @@ A modern social application that connects people worldwide for language exchange
 ## ✨ Features
 
 ### 🤝 Social Networking
-- **Friend System**: Send and manage friend requests
-- **User Discovery**: Find recommended users based on language preferences
-- **Profile Management**: Customizable profiles with language preferences and bio
-- **Location-based Matching**: Connect with people from different regions
+- **Friend System**: Send, accept, decline and cancel friend requests; remove friends
+- **User Discovery**: Recommended users, best language-exchange partners first
+- **Profile Management**: Profiles with language preferences, bio and location
 
 ### 🌐 Language Learning
 - **Language Exchange**: Match with native speakers of your target language
@@ -19,13 +18,14 @@ A modern social application that connects people worldwide for language exchange
 - **Text Messaging**: Powered by Stream Chat
 - **Video Calls**: High-quality video calling with Stream.io
 - **Screen Sharing**: Share your screen during calls
-- **Screen Recording**: Record important conversations or lessons
+- **Call Recording**: Available through Stream's call controls when recording is enabled in your Stream dashboard
+- **Friends only**: Chats and calls are only opened between friends (checked by the server)
 
 ### 🎨 User Experience
 - **Multiple Themes**: Dark mode and light mode support
 - **Responsive Design**: Works seamlessly on desktop and mobile
 - **Modern UI**: Built with Tailwind CSS and DaisyUI
-- **Real-time Notifications**: Stay updated with friend requests and messages
+- **Notifications**: Incoming friend requests and accepted requests
 
 ## 🛠️ Tech Stack
 
@@ -139,13 +139,20 @@ PINGME/
    STREAM_API_KEY=your_stream_api_key
    STREAM_API_SECRET=your_stream_api_secret
    JWT_SECRET=your_jwt_secret_key
-   JWT_EXPIRATION=7d
+   CLIENT_URL=http://localhost:5173   # frontend origin allowed by CORS
+   AUTH_RATE_LIMIT=20                 # login/signup attempts per IP per 15 minutes
    ```
+   Sessions last 7 days. See `backend/.env.example`.
 
    **Frontend (.env)**
    ```env
    VITE_STREAM_API_KEY=your_stream_api_key
+   VITE_API_URL=http://localhost:5005/api
    ```
+
+   **Stream dashboard:** chat channels are created by the server, so you can turn
+   off channel creation for the `user` role on the `messaging` channel type to make
+   sure clients cannot open chats with non-friends directly.
 
 5. **Start the Application**
 
@@ -164,6 +171,15 @@ PINGME/
 6. **Access the Application**
    - Frontend: `http://localhost:5173`
    - Backend API: `http://localhost:5005`
+
+   In production, start the backend with `npm start`.
+
+### Running the tests
+
+```bash
+cd backend && npm test    # API tests against an in-memory MongoDB
+cd frontend && npm test   # component tests (Vitest + Testing Library)
+```
 
 
 

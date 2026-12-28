@@ -1,12 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import {getOutgoingFriendReqs,getRecommendedUsers,getUserFriends,sendFriendRequest } from "../lib/api";
+import { useMemo } from "react";
+import toast from "react-hot-toast";
+import {deleteFriendRequest,getOutgoingFriendReqs,getRecommendedUsers,getUserFriends,sendFriendRequest } from "../lib/api";
+import { getErrorMessage } from "../lib/errors";
 import { Link } from "react-router";
 import { CheckCircleIcon, MapPinIcon, UserPlusIcon, UsersIcon } from "lucide-react";
 
 
 
-import FriendCard, { getLanguageFlag } from "../components/FriendCard";
+import FriendCard from "../components/FriendCard";
+import Avatar from "../components/Avatar";
+import LanguageFlag from "../components/LanguageFlag";
 import NoFriendsFound from "../components/NoFriendsFound";
 
 const capitalize = (str) => {
@@ -15,7 +19,6 @@ const capitalize = (str) => {
 };
 const HomePage = () => {
   const queryClient = useQueryClient();
-  const [outgoingRequestsIds, setOutgoingRequestsIds] = useState(new Set());
 
   const { data: friends = [], isLoading: loadingFriends } = useQuery({
     queryKey: ["friends"],
@@ -32,20 +35,27 @@ const HomePage = () => {
     queryFn: getOutgoingFriendReqs,
   });
 
-  const { mutate: sendRequestMutation, isPending } = useMutation({
+  const refreshOutgoing = () => queryClient.invalidateQueries({ queryKey: ["outgoingFriendReqs"] });
+  const showError = (error) => toast.error(getErrorMessage(error));
+
+  const sendRequest = useMutation({
     mutationFn: sendFriendRequest,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["outgoingFriendReqs"] }),
+    onSuccess: refreshOutgoing,
+    onError: showError,
   });
 
-  useEffect(() => {
-    const outgoingIds = new Set();
-    if (outgoingFriendReqs && outgoingFriendReqs.length > 0) {
-      outgoingFriendReqs.forEach((req) => {
-        outgoingIds.add(req.recipient._id);
-      });
-      setOutgoingRequestsIds(outgoingIds);
-    }
-  }, [outgoingFriendReqs]);
+  const cancelRequest = useMutation({
+    mutationFn: deleteFriendRequest,
+    onSuccess: refreshOutgoing,
+    onError: showError,
+  });
+
+  // recipient id -> request id, recomputed whenever the outgoing list changes.
+  const outgoingRequestByUser = useMemo(
+    () => new Map((outgoingFriendReqs || []).map((req) => [req.recipient._id, req._id])),
+    [outgoingFriendReqs]
+  );
+  const sendingTo = sendRequest.isPending ? sendRequest.variables : null;
 
   return (
     <div className="p-4 sm:p-6 lg:p-8">
@@ -98,7 +108,8 @@ const HomePage = () => {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {recommendedUsers.map((user) => {
-                const hasRequestBeenSent = outgoingRequestsIds.has(user._id);
+                const sentRequestId = outgoingRequestByUser.get(user._id);
+                const hasRequestBeenSent = Boolean(sentRequestId);
 
                 return (
                   <div
@@ -108,7 +119,7 @@ const HomePage = () => {
                     <div className="card-body p-5 space-y-4">
                       <div className="flex items-center gap-3">
                         <div className="avatar size-16 rounded-full">
-                          <img src={user.profilePic} alt={user.fullName} />
+                          <Avatar src={user.profilePic} alt={user.fullName} />
                         </div>
 
                         <div>
@@ -124,37 +135,42 @@ const HomePage = () => {
 
                       <div className="flex flex-wrap gap-1.5">
                         <span className="badge badge-secondary">
-                          {getLanguageFlag(user.nativeLanguage)}
+                          <LanguageFlag language={user.nativeLanguage} />
                           Native: {capitalize(user.nativeLanguage)}
                         </span>
                         <span className="badge badge-outline">
-                          {getLanguageFlag(user.learningLanguage)}
+                          <LanguageFlag language={user.learningLanguage} />
                           Learning: {capitalize(user.learningLanguage)}
                         </span>
                       </div>
 
                       {user.bio && <p className="text-sm opacity-70">{user.bio}</p>}
 
-                      {/* Action button */}
-                      <button
-                        className={`btn w-full mt-2 ${
-                          hasRequestBeenSent ? "btn-disabled" : "btn-primary"
-                        } `}
-                        onClick={() => sendRequestMutation(user._id)}
-                        disabled={hasRequestBeenSent || isPending}
-                      >
-                        {hasRequestBeenSent ? (
-                          <>
+                      {/* Action buttons */}
+                      {hasRequestBeenSent ? (
+                        <div className="flex gap-2 mt-2">
+                          <button className="btn btn-disabled flex-1" disabled>
                             <CheckCircleIcon className="size-4 mr-2" />
                             Request Sent
-                          </>
-                        ) : (
-                          <>
-                            <UserPlusIcon className="size-4 mr-2" />
-                            Send Friend Request
-                          </>
-                        )}
-                      </button>
+                          </button>
+                          <button
+                            className="btn btn-ghost"
+                            onClick={() => cancelRequest.mutate(sentRequestId)}
+                            disabled={cancelRequest.isPending}
+                          >
+                            Cancel Request
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          className="btn btn-primary w-full mt-2"
+                          onClick={() => sendRequest.mutate(user._id)}
+                          disabled={sendingTo === user._id}
+                        >
+                          <UserPlusIcon className="size-4 mr-2" />
+                          Send Friend Request
+                        </button>
+                      )}
                     </div>
                   </div>
                 );

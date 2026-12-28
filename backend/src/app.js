@@ -2,7 +2,7 @@ import express from "express"
 import cookieParser from "cookie-parser"
 import cors from "cors"
 import helmet from "helmet"
-import rateLimit from "express-rate-limit"
+import { rateLimit } from "express-rate-limit"
 
 import authRoutes from "./routes/auth.route.js"
 import userRoutes from "./routes/user.route.js"

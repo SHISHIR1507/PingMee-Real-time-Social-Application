@@ -16,10 +16,10 @@ export const getAuthUser=async () => {
       try {
         const response = await axiosInstance.get('/auth/loginCheck');
         return response.data;
-  
       } catch (error) {
-        console.log("Error in getting auth user:", error);
-        return null;
+        // Not logged in is a normal answer; anything else is a real failure.
+        if (error?.response?.status === 401) return null;
+        throw error;
       }
 }
 export const completeOnboarding=async(userData) => {
@@ -52,5 +52,23 @@ export const acceptFriendRequest=async(requestId) => {
 }
 export const getStreamToken=async() => {
     const response = await axiosInstance.get("/chat/token");
+    return response.data;
+}
+// Declines (recipient) or cancels (sender) a pending friend request.
+export const deleteFriendRequest=async(requestId) => {
+    const response = await axiosInstance.delete(`/users/friend-request/${requestId}`);
+    return response.data;
+}
+export const removeFriend=async(friendId) => {
+    const response = await axiosInstance.delete(`/users/friends/${friendId}`);
+    return response.data;
+}
+// Asks the server to create the chat channel with a friend; returns { channelId }.
+export const openChatChannel=async(friendId) => {
+    const response = await axiosInstance.post(`/chat/channel/${friendId}`);
+    return response.data;
+}
+export const authorizeCall=async(callId) => {
+    const response = await axiosInstance.get(`/chat/call/${callId}`);
     return response.data;
 }
