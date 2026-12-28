@@ -22,9 +22,11 @@ A modern social application that connects people worldwide for language exchange
 - **Friends only**: Chats and calls are only opened between friends (checked by the server)
 
 ### 🎨 User Experience
-- **Multiple Themes**: Dark mode and light mode support
-- **Responsive Design**: Works seamlessly on desktop and mobile
-- **Modern UI**: Built with Tailwind CSS and DaisyUI
+- **Three themes**: Ghost (dark forest, default), Mist (light) and Midnight
+- **Pingy**: an animated ghost mascot that follows your cursor
+- **Command menu**: press Ctrl/Cmd+K to chat with a friend, jump to a page or switch theme
+- **Motion**: page transitions, scroll reveals and smooth scrolling, all off when your system asks for reduced motion
+- **Responsive Design**: Works on desktop, with a bottom dock on phones
 - **Notifications**: Incoming friend requests and accepted requests
 
 ## 🛠️ Tech Stack
@@ -33,7 +35,9 @@ A modern social application that connects people worldwide for language exchange
 - **React 19** - Modern React with latest features
 - **Vite** - Fast build tool and dev server
 - **Tailwind CSS** - Utility-first CSS framework
-- **DaisyUI** - Beautiful component library
+- **DaisyUI** - Component library with custom themes
+- **Motion** - Animations
+- **Lenis** - Smooth scrolling
 - **React Router v7** - Client-side routing
 - **TanStack Query** - Server state management
 - **Zustand** - Lightweight state management
@@ -180,6 +184,30 @@ PINGME/
 cd backend && npm test    # API tests against an in-memory MongoDB
 cd frontend && npm test   # component tests (Vitest + Testing Library)
 ```
+
+## ☁️ Deployment
+
+The frontend goes on **Vercel** and the backend on **Render**. Vercel forwards every `/api` request to Render (see `frontend/vercel.json`), so the browser only talks to one site and the `sameSite=strict` login cookie keeps working.
+
+### 1. Backend on Render
+1. In Render, choose **New → Blueprint** and pick this repository. It reads `render.yaml` and creates a web service called `pingmee-api`.
+2. Fill in the secrets it asks for: `MONGO_DB_URI`, `STREAM_API_KEY`, `STREAM_API_SECRET`, and `CLIENT_URL` (your Vercel URL, e.g. `https://pingmee.vercel.app`). `JWT_SECRET` is generated for you.
+3. In MongoDB Atlas → Network Access, allow connections from Render (Render lists its outbound IPs on the service's **Connect** tab; `0.0.0.0/0` also works).
+4. Check `https://<your-service>.onrender.com/api/health` returns `{"status":"ok"}`.
+
+If Render gives the service a different URL than `https://pingmee-api.onrender.com`, change the destination in `frontend/vercel.json` to match.
+
+### 2. Frontend on Vercel
+1. Import the repository and set **Root Directory** to `frontend` (Vercel detects Vite).
+2. Add environment variables: `VITE_STREAM_API_KEY` and `VITE_API_URL=/api`.
+3. Deploy, then set the Render service's `CLIENT_URL` to the final Vercel URL if it changed.
+
+### 3. Stream dashboard
+Turn off client-side channel and call creation for the `user` role, so chats and calls can only be opened through the server's friends-only checks.
+
+### Notes
+- `TRUST_PROXY` tells the backend how many proxies sit in front of it, so rate limiting sees each visitor's real address. Use `2` for Vercel → Render (the default in `render.yaml`), `1` if the frontend talks to Render directly, and leave it unset locally.
+- Render's free plan sleeps after about 15 minutes without traffic; the first request afterwards takes 30–50 seconds.
 
 
 

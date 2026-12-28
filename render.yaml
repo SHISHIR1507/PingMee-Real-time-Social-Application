@@ -1,0 +1,25 @@
+# Render Blueprint for the Ping Mee API. In Render: New > Blueprint > pick this repo.
+services:
+  - type: web
+    name: pingmee-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "2"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGO_DB_URI
+        sync: false
+      - key: STREAM_API_KEY
+        sync: false
+      - key: STREAM_API_SECRET
+        sync: false
+      - key: CLIENT_URL
+        sync: false
