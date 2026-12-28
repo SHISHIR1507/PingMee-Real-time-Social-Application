@@ -21,7 +21,7 @@ vi.mock('stream-chat', () => {
 vi.mock('stream-chat-react', () => {
   const Pass = ({ children }) => <div>{children}</div>
   return {
-    Chat: Pass,
+    Chat: ({ children, theme }) => <div data-testid="chat" data-chat-theme={theme}>{children}</div>,
     Channel: Pass,
     Window: Pass,
     ChannelHeader: () => <div>channel header</div>,
@@ -81,5 +81,12 @@ describe('ChatPage', () => {
     await screen.findByText('message list')
     unmount()
     expect(chat.client.disconnectUser).toHaveBeenCalled()
+  })
+
+  it('uses the dark chat theme when the app theme is dark', async () => {
+    localStorage.setItem('Ping_Mee-theme', 'coffee')
+    renderChat()
+    await screen.findByText('message list')
+    expect(screen.getByTestId('chat')).toHaveAttribute('data-chat-theme', 'str-chat__theme-dark')
   })
 })

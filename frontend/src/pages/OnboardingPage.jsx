@@ -6,6 +6,7 @@ import { completeOnboarding } from "../lib/api";
 import { getErrorMessage } from "../lib/errors";
 import { LoaderIcon, MapPinIcon, GhostIcon, ShuffleIcon, CameraIcon } from "lucide-react";
 import { LANGUAGES } from "../constants";
+import Avatar from "../components/Avatar";
 
 const OnboardingPage = () => {
   const { authUser } = useAuthUser();
@@ -58,7 +59,7 @@ const OnboardingPage = () => {
               {/* IMAGE PREVIEW */}
               <div className="size-32 rounded-full bg-base-300 overflow-hidden">
                 {formState.profilePic ? (
-                  <img
+                  <Avatar
                     src={formState.profilePic}
                     alt="Profile Preview"
                     className="w-full h-full object-cover"

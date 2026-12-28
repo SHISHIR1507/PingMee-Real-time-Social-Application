@@ -18,6 +18,8 @@ import toast from "react-hot-toast";
 
 import ChatLoader from "../components/ChatLoader";
 import CallButton from "../components/CallButton";
+import { useThemeStore } from "../store/useThemeStore";
+import { DARK_THEMES } from "../constants";
 
 const STREAM_API_KEY = import.meta.env.VITE_STREAM_API_KEY;
 
@@ -29,6 +31,8 @@ const ChatPage = () => {
   const [errorMessage, setErrorMessage] = useState("");
 
   const { authUser } = useAuthUser();
+  const { theme } = useThemeStore();
+  const chatTheme = DARK_THEMES.has(theme) ? "str-chat__theme-dark" : "str-chat__theme-light";
 
   const { data: tokenData, isError: tokenFailed } = useQuery({
     queryKey: ["streamToken", authUser?._id],
@@ -110,7 +114,7 @@ const ChatPage = () => {
 
   return (
     <div className="h-[93vh]">
-      <Chat client={chatClient}>
+      <Chat client={chatClient} theme={chatTheme}>
         <Channel channel={channel}>
           <div className="w-full relative">
             <CallButton handleVideoCall={handleVideoCall} />

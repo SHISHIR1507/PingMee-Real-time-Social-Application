@@ -57,6 +57,16 @@ describe('server unavailable', () => {
   })
 })
 
+describe('server unavailable theme', () => {
+  it('renders the error screen in the selected theme', async () => {
+    localStorage.setItem('Ping_Mee-theme', 'coffee')
+    vi.mocked(api.getAuthUser).mockRejectedValueOnce(new Error('Network Error'))
+    renderWithProviders(<App />, { route: '/' })
+    const heading = await screen.findByText(/could not reach the server/i)
+    expect(heading.closest('[data-theme]')).toHaveAttribute('data-theme', 'coffee')
+  })
+})
+
 describe('logging', () => {
   it('does not log the user object to the console', async () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {})

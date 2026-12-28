@@ -25,7 +25,11 @@ const App = () => {
 
 
   if(isLoading) return <PageLoader/>
-  if(error && !authUser) return <ServerError onRetry={() => refetch()} />
+  if(error && !authUser) return (
+    <div className="min-h-screen" data-theme={theme}>
+      <ServerError onRetry={() => refetch()} />
+    </div>
+  )
 
   return (
     <div className="h-screen " data-theme={theme}>

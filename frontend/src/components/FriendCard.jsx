@@ -1,3 +1,4 @@
+import { capitalize } from "../lib/format";
 import { Link } from "react-router";
 import Avatar from "./Avatar";
 import LanguageFlag from "./LanguageFlag";
@@ -17,11 +18,11 @@ const FriendCard = ({ friend, onRemove, isRemoving = false }) => {
         <div className="flex flex-wrap gap-1.5 mb-3">
           <span className="badge badge-secondary text-xs">
             <LanguageFlag language={friend.nativeLanguage} />
-            Native: {friend.nativeLanguage}
+            Native: {capitalize(friend.nativeLanguage)}
           </span>
           <span className="badge badge-outline text-xs">
             <LanguageFlag language={friend.learningLanguage} />
-            Learning: {friend.learningLanguage}
+            Learning: {capitalize(friend.learningLanguage)}
           </span>
         </div>
 
